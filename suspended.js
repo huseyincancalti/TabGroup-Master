@@ -4,9 +4,21 @@
 
 (function () {
   const params = new URLSearchParams(location.search);
-  const realUrl = params.get("u") || "";
+
+  // SECURITY: only navigate to plain web schemes. Without this check a crafted
+  // suspended.html?u=javascript:... link would execute script in the extension
+  // origin via location.replace().
+  function isSafeUrl(u) {
+    try {
+      const p = new URL(u).protocol;
+      return p === "http:" || p === "https:" || p === "ftp:" || p === "file:";
+    } catch { return false; }
+  }
+  const rawUrl  = params.get("u") || "";
+  const realUrl = isSafeUrl(rawUrl) ? rawUrl : "";
   const title   = params.get("t") || realUrl || "Frozen tab";
-  const favicon = params.get("f") || "";
+  const rawFav  = params.get("f") || "";
+  const favicon = /^(https?:|data:image\/)/i.test(rawFav) ? rawFav : "";
 
   // ── Populate the placeholder UI ────────────────────────────────────────────
   document.title = title;

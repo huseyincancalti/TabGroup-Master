@@ -6,26 +6,32 @@
   <title>Loading…</title>
   <link id="favicon" rel="icon" href="data:," />
   <style>
+    /* Matches the extension's indigo token system (sidepanel/dashboard). */
     :root {
-      --bg: #0a0c12;
-      --card: rgba(22, 25, 36, 0.85);
-      --text: #e8eaed;
-      --muted: #9aa0a6;
-      --accent: #8ab4f8;
-      --border: rgba(255, 255, 255, 0.08);
+      --bg: #0a0c13;
+      --card: rgba(20, 23, 33, 0.82);
+      --text: #ebedf2;
+      --muted: #6b7382;
+      --secondary: #a0a7b4;
+      --accent: #8aa9ff;
+      --accent-2: #6d83ea;
+      --border: rgba(255, 255, 255, 0.06);
+      --border-light: rgba(255, 255, 255, 0.1);
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { height: 100%; }
     body {
       font-family: 'Segoe UI', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
       background:
-        radial-gradient(ellipse 70% 50% at 50% -10%, rgba(138, 180, 248, 0.08), transparent),
+        radial-gradient(ellipse 70% 50% at 50% -10%, rgba(138, 169, 255, 0.09), transparent),
+        radial-gradient(ellipse 50% 40% at 100% 100%, rgba(109, 131, 234, 0.05), transparent),
         var(--bg);
       color: var(--text);
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
+      min-height: 100dvh;
       cursor: pointer;
       user-select: none;
       -webkit-user-select: none;
@@ -36,9 +42,13 @@
       background: var(--card);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-light);
       border-radius: 18px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      /* Hue-tinted elevation + inner top edge, same recipe as the panels. */
+      box-shadow:
+        0 20px 60px rgba(4, 6, 14, 0.55),
+        0 0 40px rgba(138, 169, 255, 0.07),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
       text-align: center;
       animation: pop 360ms cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -58,6 +68,8 @@
       font-size: 18px;
       font-weight: 700;
       line-height: 1.4;
+      letter-spacing: -0.01em;
+      text-wrap: balance;
       margin-bottom: 10px;
       word-break: break-word;
       display: -webkit-box;
@@ -80,17 +92,23 @@
       align-items: center;
       gap: 8px;
       padding: 11px 22px;
-      background: linear-gradient(135deg, var(--accent), #9eb8f5);
-      color: #0a0c12;
+      background: var(--accent);
+      color: #0a0c13;
       border: none;
       border-radius: 10px;
       font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 6px 24px rgba(138, 180, 248, 0.3);
-      transition: transform 180ms ease, box-shadow 180ms ease;
+      box-shadow: 0 6px 24px rgba(138, 169, 255, 0.28);
+      transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
     }
-    .load-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 32px rgba(138, 180, 248, 0.42); }
+    .load-btn:hover {
+      background: #9db7ff;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 32px rgba(138, 169, 255, 0.4);
+    }
+    .load-btn:active { transform: translateY(0) scale(0.98); box-shadow: 0 4px 16px rgba(138, 169, 255, 0.25); }
+    .load-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     .load-btn svg { width: 16px; height: 16px; }
     .hint {
       margin-top: 16px;
@@ -105,11 +123,15 @@
       font-size: 10.5px;
       letter-spacing: 0.4px;
       text-transform: uppercase;
-      color: var(--muted);
-      background: rgba(22, 25, 36, 0.7);
+      color: var(--secondary);
+      background: rgba(20, 23, 33, 0.7);
       border: 1px solid var(--border);
       padding: 5px 12px;
       border-radius: 999px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card { animation: none; }
+      .load-btn, .load-btn:hover, .load-btn:active { transition: none; transform: none; }
     }
   </style>
 </head>

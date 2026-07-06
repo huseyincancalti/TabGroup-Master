@@ -413,7 +413,12 @@ body {
   box-shadow: var(--shadow);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
-  animation: fadeIn 0.12s ease;
+  transform-origin: top left;
+  animation: menuIn 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes menuIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
 }
 .move-menu-item {
   display: block;
@@ -512,6 +517,12 @@ body {
 .btn-primary:active { transform: translateY(0) scale(0.985); }
 .btn-secondary:active { transform: scale(0.985); }
 
+/* Uniform press feedback for icon-size controls */
+.group-actions button:active,
+.tab-btn:active,
+.header-actions button:active,
+.move-menu-item:active { transform: scale(0.96); }
+
 .btn-secondary {
   padding: 7px 18px;
   background: var(--bg-tertiary);
@@ -548,7 +559,7 @@ body {
   padding: 24px;
   width: 100%;
   max-width: 320px;
-  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
   overflow-y: auto;
   box-shadow: var(--shadow), var(--shadow-glow);
   animation: slideUp 320ms cubic-bezier(0.22, 1, 0.36, 1);

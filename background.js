@@ -221,6 +221,21 @@ function withStoreLock(fn) {
   return run;
 }
 
+// Persist freshly-discovered tabs for one group under the lock. Re-reads the
+// store inside the lock so a stale copy captured before acquisition can never
+// clobber concurrent writes (the exact bug that undid "move to folder").
+async function persistGroupTabs(groupUid, tabs) {
+  await withStoreLock(async () => {
+    const s = await getStore();
+    const g = s.savedGroups.find((x) => x.uid === groupUid);
+    if (!g) return;
+    g.tabs = tabs;
+    g.tabCount = tabs.length;
+    g.tabsLoaded = true;
+    await setStore({ savedGroups: s.savedGroups });
+  });
+}
+
 // ── Active-window tab tracking ────────────────────────────────────────────────
 // Maps windowId → { groupUid, tabs: [{id, url, title}] }
 // Built when restoreGroup (freeMode) opens a window; kept live as tabs change.
@@ -455,43 +470,52 @@ async function getRecoveryStatus() {
 
 async function applyRecovery({ source } = {}) {
   try {
-    const local = await chrome.storage.local.get(["savedGroups", "folders"]);
-    const localGroups = local.savedGroups || [];
-    const localFolders = local.folders || [];
-    const localUids = new Set(localGroups.map(g => g.uid));
-    const localFolderIds = new Set(localFolders.map(f => f.id));
-
-    let restored = [];
-    let newFolders = [];
-
+    // Slow backup reads (native host / sync) happen OUTSIDE the lock.
+    let cloud = null, file = null;
     if (source === "cloud") {
-      const cloud = await _readCloudBackup();
+      cloud = await _readCloudBackup();
       if (!cloud) return { ok: false, restored: 0 };
-      restored = cloud.g
-        .filter(([u]) => !localUids.has(u))
-        .map(([u, t, c, f, n, s]) => normalizeGroup({
-          uid: u, title: t, color: c, folderId: f, tabCount: n, savedAt: s,
-          active: false, chromeGroupId: null, tabs: [], tabsLoaded: false,
-          tabsUnstored: n > 0,
-        }));
-      newFolders = (cloud.f || []).map(normalizeFolder).filter(f => !localFolderIds.has(f.id));
     } else {
-      const file = await _readFileBackup();
+      file = await _readFileBackup();
       if (!file) return { ok: false, restored: 0 };
-      restored = (file.savedGroups || [])
-        .filter(g => !localUids.has(g.uid))
-        .map(g => normalizeGroup({ ...g, active: false, openWindowId: null, chromeGroupId: null }));
-      newFolders = (file.folders || []).map(normalizeFolder).filter(f => !localFolderIds.has(f.id));
     }
 
-    if (!restored.length && !newFolders.length) return { ok: true, restored: 0 };
-    // MERGE only — existing local groups are preserved untouched.
-    await chrome.storage.local.set({
-      savedGroups: [...localGroups, ...restored],
-      folders: [...localFolders, ...newFolders],
+    // Merge + write under the lock, with a fresh local read inside it.
+    return await withStoreLock(async () => {
+      const local = await chrome.storage.local.get(["savedGroups", "folders"]);
+      const localGroups = local.savedGroups || [];
+      const localFolders = local.folders || [];
+      const localUids = new Set(localGroups.map(g => g.uid));
+      const localFolderIds = new Set(localFolders.map(f => f.id));
+
+      let restored = [];
+      let newFolders = [];
+
+      if (cloud) {
+        restored = cloud.g
+          .filter(([u]) => !localUids.has(u))
+          .map(([u, t, c, f, n, s]) => normalizeGroup({
+            uid: u, title: t, color: c, folderId: f, tabCount: n, savedAt: s,
+            active: false, chromeGroupId: null, tabs: [], tabsLoaded: false,
+            tabsUnstored: n > 0,
+          }));
+        newFolders = (cloud.f || []).map(normalizeFolder).filter(f => !localFolderIds.has(f.id));
+      } else {
+        restored = (file.savedGroups || [])
+          .filter(g => !localUids.has(g.uid))
+          .map(g => normalizeGroup({ ...g, active: false, openWindowId: null, chromeGroupId: null }));
+        newFolders = (file.folders || []).map(normalizeFolder).filter(f => !localFolderIds.has(f.id));
+      }
+
+      if (!restored.length && !newFolders.length) return { ok: true, restored: 0 };
+      // MERGE only — existing local groups are preserved untouched.
+      await chrome.storage.local.set({
+        savedGroups: [...localGroups, ...restored],
+        folders: [...localFolders, ...newFolders],
+      });
+      broadcast({ type: "STORE_UPDATED" });
+      return { ok: true, restored: restored.length, folders: newFolders.length };
     });
-    broadcast({ type: "STORE_UPDATED" });
-    return { ok: true, restored: restored.length, folders: newFolders.length };
   } catch (_) { return { ok: false, restored: 0 }; }
 }
 
@@ -822,7 +846,14 @@ async function importStore(data) {
   return withStoreLock(async () => {
     const store = await getStore();
     const incomingFolders = Array.isArray(data.folders) ? data.folders : [];
-    const incomingGroups = Array.isArray(data.savedGroups) ? data.savedGroups : [];
+    // Tombstone filter at the single choke point EVERY import path flows
+    // through (native import, group picker, folder/drag-drop import, JSON
+    // restore). Groups the user deleted stay deleted no matter which door
+    // they try to come back in through. Undo clears the tombstone first, and
+    // Settings → "Clear import history" wipes them all.
+    const deleted = await getDeletedKeys();
+    const incomingGroups = (Array.isArray(data.savedGroups) ? data.savedGroups : [])
+      .filter((g) => !deleted.has(groupSignature(g)));
 
     const folderIds = new Set(store.folders.map((f) => f.id));
     for (const folder of incomingFolders) {
@@ -1037,21 +1068,16 @@ const handlers = {
     if (group.openWindowId != null) {
       const tracked = _activeWindows.get(group.openWindowId);
       if (tracked?.tabs?.length) {
-        group.tabs = tracked.tabs.map(({ url, title }) => ({ url, title }));
-        group.tabCount = group.tabs.length;
-        group.tabsLoaded = true;
-        await setStore({ savedGroups: store.savedGroups });
-        return { ok: true, tabs: group.tabs };
+        const tabs = tracked.tabs.map(({ url, title }) => ({ url, title }));
+        await persistGroupTabs(groupUid, tabs);
+        return { ok: true, tabs };
       }
     }
     // Try Chrome tab group (non-freeMode active groups)
     if (group.active && group.chromeGroupId != null) {
       const tabs = await readLiveTabs(group.chromeGroupId).catch(() => []);
       if (tabs.length) {
-        group.tabs = tabs;
-        group.tabCount = tabs.length;
-        group.tabsLoaded = true;
-        await setStore({ savedGroups: store.savedGroups });
+        await persistGroupTabs(groupUid, tabs);
         return { ok: true, tabs };
       }
     }
@@ -1062,10 +1088,7 @@ const handlers = {
         .map(t => ({ url: _realUrl(t.url || ""), title: _realTitle(t.url || "", t.title || "") }))
         .filter(t => t.url && !t.url.startsWith("chrome://"));
       if (mapped.length) {
-        group.tabs = mapped;
-        group.tabCount = mapped.length;
-        group.tabsLoaded = true;
-        await setStore({ savedGroups: store.savedGroups });
+        await persistGroupTabs(groupUid, mapped);
         return { ok: true, tabs: mapped };
       }
     }
@@ -1110,7 +1133,7 @@ const handlers = {
         }
       }
       if (group.tabs?.length) {
-        await setStore({ savedGroups: store.savedGroups });
+        await persistGroupTabs(groupUid, group.tabs);
       } else {
         return { ok: false, error: "No tabs stored for this group" };
       }
@@ -1409,17 +1432,19 @@ const handlers = {
   },
 
   async deleteFolder({ folderId }) {
-    const store = await getStore();
-    if (!buildIndexes(store).foldersById.get(folderId)) return { ok: false };
-    const savedGroups = store.savedGroups.map((g) =>
-      g.folderId === folderId ? { ...g, folderId: null } : g
-    );
-    const folders = store.folders
-      .filter((f) => f.id !== folderId)
-      .map((f) => (f.parentId === folderId ? { ...f, parentId: null } : f));
-    await setStore({ folders, savedGroups });
-    broadcast({ type: "STORE_UPDATED" });
-    return { ok: true };
+    return withStoreLock(async () => {
+      const store = await getStore();
+      if (!buildIndexes(store).foldersById.get(folderId)) return { ok: false };
+      const savedGroups = store.savedGroups.map((g) =>
+        g.folderId === folderId ? { ...g, folderId: null } : g
+      );
+      const folders = store.folders
+        .filter((f) => f.id !== folderId)
+        .map((f) => (f.parentId === folderId ? { ...f, parentId: null } : f));
+      await setStore({ folders, savedGroups });
+      broadcast({ type: "STORE_UPDATED" });
+      return { ok: true };
+    });
   },
 
   async setFolderExpanded({ folderId, isExpanded }) {

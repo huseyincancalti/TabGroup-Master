@@ -259,6 +259,14 @@
             <p class="quick-import-fallback">
               Button fails? Run the installer in the <code>NativeHost</code> folder, then fully restart your browser.
             </p>
+            <div class="import-fallback-row">
+              <button id="btn-import-fsa" class="btn-secondary" type="button">📂 Import from folder (no installer)</button>
+              <input type="file" id="fsa-dir-input" webkitdirectory hidden />
+              <div id="drop-zone" class="drop-zone">
+                <span class="drop-zone-icon">⬇</span>
+                <span>…or drag Chrome's <code>LevelDB</code> folder here<br/><small>(copy it to Desktop first — Chrome blocks direct access to its profile folder)</small></span>
+              </div>
+            </div>
           </article>
 
           <!-- ② Group behaviour -->

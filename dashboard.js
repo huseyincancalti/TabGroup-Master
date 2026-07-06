@@ -929,7 +929,7 @@ function renderCleanupDuplicateTabs() {
   if (!container) return;
 
   const filter = (state.cleanupFilter || "").toLowerCase();
-  const groups = (state.groups || [])
+  const groups = (state.savedGroups || [])
     .map(g => ({ g, dups: _countTabDuplicates(g.tabs) }))
     .filter(({ g, dups }) => dups > 0 && (!filter || (g.title || "").toLowerCase().includes(filter)))
     .sort((a, b) => b.dups - a.dups);
@@ -943,7 +943,7 @@ function renderCleanupDuplicateTabs() {
 
   container.innerHTML = "";
   for (const { g, dups } of groups) {
-    const dot = colorDot(g.color);
+    const dot = COLOR_HEX[g.color] || COLOR_HEX.grey;
     const el = document.createElement("div");
     el.className = "cleanup-group-node";
     el.innerHTML = `
@@ -1691,7 +1691,7 @@ async function exportToJson() {
   const payload = {
     exportedAt: new Date().toISOString(),
     app: "TabGroup Master",
-    version: "1.0.0",
+    version: "1.1.0",
     savedGroups: state.savedGroups,
     folders: state.folders,
   };

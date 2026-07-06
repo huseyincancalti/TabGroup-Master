@@ -76,7 +76,7 @@ body {
 /* ─── Shell ─── */
 .dashboard-shell {
   display: flex;
-  height: 100vh;
+  height: 100dvh;
 }
 
 /* ─── Sidebar ─── */
@@ -1410,6 +1410,16 @@ body {
 .cleanup-btn-del svg { width: 14px; height: 14px; }
 .cleanup-btn-del:hover { color: var(--group-red); background: rgba(242,139,130,0.1); }
 
+.cleanup-group-node {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-tertiary);
+  transition: border-color var(--transition), background var(--transition);
+}
+.cleanup-group-node:hover { border-color: var(--border-light); }
+.cleanup-group-node + .cleanup-group-node { margin-top: 6px; }
+
 .cleanup-btn-dedup {
   flex-shrink: 0;
   font-size: 11px;
@@ -2510,6 +2520,26 @@ details[open] .diag-steps-summary::before { content: "▾"; }
 }
 
 /* ─── Drag-and-drop import zone ─── */
+.import-fallback-row {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.import-fallback-row .drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.import-fallback-row .drop-zone small { color: var(--text-muted); }
+.import-fallback-row .drop-zone-icon {
+  width: auto; height: auto;
+  font-size: 22px;
+  margin-bottom: 2px;
+}
 .drop-zone {
   margin: 14px 0 4px;
   padding: 26px 20px;
@@ -2676,7 +2706,8 @@ details[open] .diag-steps-summary::before { content: "▾"; }
   border: 1px solid var(--border-light);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  animation: fadeIn 0.12s ease;
+  transform-origin: top left;
+  animation: menuIn 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .move-menu-item {
   display: block;
@@ -2721,3 +2752,16 @@ details[open] .diag-steps-summary::before { content: "▾"; }
   color: #ffd0cb;
 }
 .btn-danger-outline:active { transform: scale(0.98); }
+
+@keyframes menuIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Uniform press feedback for icon-size controls */
+.nav-btn:active,
+.tree-group-actions button:active,
+.cleanup-btn-del:active,
+.cleanup-btn-dedup:active,
+.tab-show-more button:active,
+.move-menu-item:active { transform: scale(0.96); }
