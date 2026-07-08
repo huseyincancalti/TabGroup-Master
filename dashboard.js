@@ -113,11 +113,17 @@ async function loadSettings() {
 // exactly where it was dropped, so re-rendering would only cause a scroll jump
 // and undo the placement.
 let _suppressTreeRenderUntil = 0;
+// Debounced: storage writes arrive in bursts while a large group opens or
+// syncs; re-rendering the whole dashboard per write causes visible jank.
+let _storageRenderTimer = null;
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes.savedGroups || changes.folders) {
     if (Date.now() < _suppressTreeRenderUntil) return;
-    loadData().then(() => render()).catch(() => {});
+    clearTimeout(_storageRenderTimer);
+    _storageRenderTimer = setTimeout(() => {
+      loadData().then(() => render()).catch(() => {});
+    }, 200);
   }
 });
 

@@ -273,6 +273,46 @@ function _awPersist() {
   }, 300);
 }
 
+// ── Coalesced tab-tracking → savedGroups flush ───────────────────────────────
+// Tab events arrive in storms (opening a 300-tab group fires hundreds of
+// onCreated/onUpdated events in seconds). Writing the full store on EVERY
+// event serialized megabytes of JSON per event and re-rendered every open
+// page per write — the "large group opens with heavy jank" bug. Instead,
+// events only update the in-memory map (+ session mirror via _awPersist) and
+// mark the window dirty; one debounced write flushes the final state.
+//
+// Durability: _activeWindows is the source of truth and windows.onRemoved /
+// closeGroup write the final list synchronously from it, so the debounce
+// only widens the crash-loss window to ~1s — same class as _awPersist's own
+// 300ms session-mirror debounce.
+const _dirtyTrackedWindows = new Set();
+let _tabFlushTimer = null;
+function scheduleTabFlush(windowId) {
+  _dirtyTrackedWindows.add(windowId);
+  clearTimeout(_tabFlushTimer);
+  _tabFlushTimer = setTimeout(() => { flushTabTracking().catch(() => {}); }, 1000);
+}
+async function flushTabTracking() {
+  const winIds = [..._dirtyTrackedWindows];
+  _dirtyTrackedWindows.clear();
+  if (!winIds.length) return;
+  await withStoreLock(async () => {
+    const store = await getStore();
+    let changed = false;
+    for (const wid of winIds) {
+      const data = _activeWindows.get(wid);
+      if (!data) continue; // window already closed — its close handler wrote the final list
+      const g = store.savedGroups.find((sg) => sg.uid === data.groupUid);
+      if (!g) continue;
+      g.tabs = data.tabs.map(({ url, title }) => ({ url, title }));
+      g.tabCount = g.tabs.length;
+      g.tabsLoaded = true;
+      changed = true;
+    }
+    if (changed) await setStore({ savedGroups: store.savedGroups });
+  });
+}
+
 // Called once at SW startup to restore any windows that were open when the
 // SW was last killed (e.g. 30-second idle timeout).
 async function _awRestore() {
@@ -890,6 +930,10 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   }
 });
 
+// Flush any pending coalesced tab-tracking write before the SW is suspended,
+// so the debounce never turns into data loss on idle shutdown.
+chrome.runtime.onSuspend.addListener(() => { flushTabTracking().catch(() => {}); });
+
 // When a free-mode window is closed, mark its group inactive immediately.
 chrome.windows.onRemoved.addListener(async (windowId) => {
   // If the SW was restarted from idle, _awRestore may still be in progress.
@@ -927,26 +971,15 @@ chrome.tabGroups.onUpdated.addListener(scheduleReconcile);
 chrome.tabGroups.onRemoved.addListener(scheduleReconcile);
 chrome.tabs.onRemoved.addListener(async (tabId, removeInfo) => {
   if (!removeInfo.isWindowClosing) {
-    // Individual tab close while the window stays open.
-    // Write the FULL updated tab list to storage immediately — do not just
-    // update tabCount. This ensures the correct list survives even if the
-    // SW goes idle before the window is closed (Fix for "deleted tabs reappear").
+    // Individual tab close while the window stays open. Update the in-memory
+    // map now; the coalesced flush persists the full list within ~1s.
     await _swReady;
-    for (const data of _activeWindows.values()) {
+    for (const [wid, data] of _activeWindows) {
       const idx = data.tabs.findIndex(t => t.id === tabId);
       if (idx >= 0) {
         data.tabs.splice(idx, 1);
         _awPersist();
-        await withStoreLock(async () => {
-          const store = await getStore();
-          const g = store.savedGroups.find(sg => sg.uid === data.groupUid);
-          if (g) {
-            g.tabs = data.tabs.map(({ url, title }) => ({ url, title }));
-            g.tabCount = g.tabs.length;
-            g.tabsLoaded = true;
-            await setStore({ savedGroups: store.savedGroups });
-          }
-        });
+        scheduleTabFlush(wid);
         break;
       }
     }
@@ -960,16 +993,7 @@ chrome.tabs.onCreated.addListener(async (tab) => {
   if (data && tab.url && !tab.url.startsWith("chrome://") && !_isSuspended(tab.url)) {
     data.tabs.push({ id: tab.id, url: tab.url, title: tab.title || "" });
     _awPersist();
-    await withStoreLock(async () => {
-      const store = await getStore();
-      const g = store.savedGroups.find(sg => sg.uid === data.groupUid);
-      if (g) {
-        g.tabs = data.tabs.map(({ url, title }) => ({ url, title }));
-        g.tabCount = g.tabs.length;
-        g.tabsLoaded = true;
-        await setStore({ savedGroups: store.savedGroups });
-      }
-    });
+    scheduleTabFlush(tab.windowId);
   }
   scheduleReconcile();
 });
@@ -977,37 +1001,22 @@ chrome.tabs.onCreated.addListener(async (tab) => {
 chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   // Keep tracking map current when a tab navigates or its title changes.
   if (info.url || info.title) {
-    let changedData = null;
-    for (const data of _activeWindows.values()) {
+    for (const [wid, data] of _activeWindows) {
       const tracked = data.tabs.find(t => t.id === tabId);
       if (tracked) {
         if (info.url) tracked.url = _realUrl(info.url);
         if (info.title) tracked.title = info.title;
-        changedData = data;
+        _awPersist();
+        scheduleTabFlush(wid);
         break;
       } else if (info.url && !info.url.startsWith("chrome://") && !_isSuspended(info.url)
                  && _activeWindows.has(tab.windowId)) {
         const d = _activeWindows.get(tab.windowId);
         d.tabs.push({ id: tabId, url: _realUrl(info.url), title: info.title || tab.title || "" });
-        changedData = d;
+        _awPersist();
+        scheduleTabFlush(tab.windowId);
         break;
       }
-    }
-    if (changedData) {
-      _awPersist();
-      // Write the full tab list immediately so navigation changes survive SW idle.
-      try {
-        await withStoreLock(async () => {
-          const store = await getStore();
-          const g = store.savedGroups.find(sg => sg.uid === changedData.groupUid);
-          if (g) {
-            g.tabs = changedData.tabs.map(({ url, title }) => ({ url, title }));
-            g.tabCount = g.tabs.length;
-            g.tabsLoaded = true;
-            await setStore({ savedGroups: store.savedGroups });
-          }
-        });
-      } catch (_) {}
     }
   }
   if (info.groupId !== undefined || info.title || info.url) scheduleReconcile();
@@ -1157,7 +1166,11 @@ const handlers = {
       .map(t => (useLazy ? buildSuspendedUrl(t) : t.url));
     if (urls.length === 0) return { ok: false, error: "No restorable tabs" };
 
-    const OPEN_BATCH = 25; // tabs per burst — keeps Chrome's tab scheduler from spiking
+    // Tabs per burst + pause between bursts. Large groups get smaller bursts
+    // and longer pauses: opening 300 renderers in ~1s pegs the CPU and janks
+    // the whole browser; spreading the same work over ~3-4s keeps it smooth.
+    const OPEN_BATCH = urls.length > 100 ? 15 : 25;
+    const OPEN_PAUSE = urls.length > 100 ? 180 : 80;
 
     if (freeMode) {
       // ── FREE MODE: own window, no Chrome tab group ──────────────────────────
@@ -1171,7 +1184,7 @@ const handlers = {
           await chrome.tabs.create({ url, windowId: win.id, active: false });
         }
         if (i + OPEN_BATCH < restUrls.length) {
-          await new Promise(r => setTimeout(r, 80));
+          await new Promise(r => setTimeout(r, OPEN_PAUSE));
         }
       }
       // Seed the tracking map so tab changes (closes, navigations) are captured.
@@ -1205,7 +1218,7 @@ const handlers = {
       const created = await chrome.tabs.create({ url: urls[i], windowId: window.id, active: false });
       tabIds.push(created.id);
       if ((i + 1) % OPEN_BATCH === 0 && i + 1 < urls.length) {
-        await new Promise(r => setTimeout(r, 80));
+        await new Promise(r => setTimeout(r, OPEN_PAUSE));
       }
     }
     const chromeGroupId = await chrome.tabs.group({ tabIds, createProperties: { windowId: window.id } });

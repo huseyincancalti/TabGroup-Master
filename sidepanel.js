@@ -29,10 +29,16 @@ document.addEventListener("DOMContentLoaded", async () => {
 // Storage-event driven updates: reliable regardless of how many extension
 // pages are open. Avoids the async-onMessage channel collision that caused
 // the native-host port to drop when dashboard + sidepanel were both open.
+// Debounced: while a large group opens, tab-tracking writes arrive in bursts;
+// re-rendering the panel per write causes visible jank.
+let _storageRenderTimer = null;
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes.savedGroups || changes.folders) {
-    loadData().then(() => render()).catch(() => {});
+    clearTimeout(_storageRenderTimer);
+    _storageRenderTimer = setTimeout(() => {
+      loadData().then(() => render()).catch(() => {});
+    }, 200);
   }
 });
 
