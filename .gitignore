@@ -11,3 +11,6 @@ __pycache__/
 # ── OS noise ────────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
+
+# ── Keys — the signing/private key must NEVER be committed ─────────────────
+*.pem
