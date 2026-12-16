@@ -1,98 +1,112 @@
 <div align="center">
 
-# TabGroup Master 🚀
+<img src="docs/logo.png" alt="TabGroup Master logo" width="110" />
 
-### Your Chrome tab groups — organized, backed up, and yours.
+# TabGroup Master
 
-**Turn Chrome's flat tab-group strip into a full-screen, nested workspace.**
-Save groups, file them into folders, restore them with almost zero RAM, and back everything up — all on your machine, nothing in the cloud.
+**A local workspace for saving, organizing, and restoring browser tab groups.**
 
-`Manifest V3` · `Chrome · Edge · Brave · Vivaldi` · `v1.0.0` · `No account, no tracking`
+[![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3)
+
+`Chrome · Edge · Brave · Vivaldi` · `v1.1.0`
 
 </div>
 
----
+TabGroup Master adds folders, a side panel, restore controls, and backup options for browser tab groups. It can keep saved groups outside Chrome's native tab-group system, and it stores extension data in the browser rather than a TabGroup Master server.
 
-## 😖 The problem
+<div align="center">
 
-Chrome's tab groups are great — until you have forty of them. They live in a single horizontal strip, "saved groups" quietly clutter your bookmarks bar, and the moment you close a window the layout is gone. There's no folder structure, no real backup, no way to see everything at once.
+**[Install](#install)** · **[Quick start](#quick-start)** · **[Features](#features)** · **[Screenshots](#screenshots)** · **[Privacy](#privacy)** · **[Architecture and build](#architecture-and-build)** · **[License](#license)**
 
-## ✨ The fix
+<br>
 
-TabGroup Master gives your groups a real home: a **tree of folders** you can drag groups into, a **side panel** for daily use, and a **full dashboard** for organizing — plus three independent backup layers so your work never disappears.
+<img src="docs/screenshots/tabgroup-workspace.png" alt="Nested tab group workspace" />
 
----
+</div>
 
-## 🔥 What you get
+## Install
 
-- **🗂️ Nested folder workspace** — Drag groups into unlimited nested folders. Smooth, instant, VS-Code-style.
-- **🪟 Free Mode (default)** — Saved groups open in their *own window*, completely outside Chrome's native group system. Your bookmarks bar stays spotless.
-- **💤 Frozen tabs (default)** — Reopen a 100-tab group and it costs almost no memory. Each tab is a lightweight placeholder that loads the real page the instant you click it.
-- **⬇️ One-click import from Chrome** — Pull every *saved/closed* tab group straight out of your browser, per profile, with an explicit picker. Accounts are never mixed.
-- **💾 One shortcut to save** — `Ctrl+Shift+G` snapshots the current window as a group. While it stays open, changes keep tracking automatically.
-- **🧹 Cleanup tools** — Find unnamed/empty groups and merge duplicates, all with one-click Undo.
-- **🔎 Smart search** — Searches titles *and* tab URLs, accent- and case-insensitive (handles Turkish `ç-c`, `ı-i`, `ş-s`), with live highlighting.
-- **🛟 Triple backup** — Local off-profile file backup (survives profile resets) + cloud sync copy + portable JSON export.
-
----
-
-## 🚀 Install in 60 seconds
-
-1. **Download** — grab the latest [**Release**](https://github.com/huseyincancalti/TabGroup-Master/releases) and unzip it (or **Code → Download ZIP**).
-2. Open `chrome://extensions/` and turn on **Developer mode** (top-right).
+1. Download the latest [release](https://github.com/huseyincancalti/TabGroup-Master/releases) and unzip it, or use **Code → Download ZIP**.
+2. Open `chrome://extensions/` and enable **Developer mode**.
 3. Click **Load unpacked** and select the unzipped folder.
-4. Click the toolbar icon — the side panel opens. **That's it.** No `.exe`, no account, no setup.
+4. Click the toolbar icon to open the side panel.
 
-### Optional: enable one-click import & file backup
+No `.exe`, account, or setup is required for the extension.
 
-This unlocks reading your *closed/saved* groups and the off-profile backup. It needs **Python 3** and runs once — no admin rights.
+### Optional: one-click import and file backup
 
-| Your OS | Run once |
+The optional native host unlocks importing closed or saved groups and off-profile file backup. It needs **Python 3**, runs once, and does not require admin rights.
+
+| Operating system | Run once |
 |---|---|
-| 🪟 Windows | `NativeHost\install.bat` |
-| 🍎 macOS | `NativeHost/install.command` |
-| 🐧 Linux | `NativeHost/install.sh` |
+| Windows | `NativeHost\install.bat` |
+| macOS | `NativeHost/install.command` |
+| Linux | `NativeHost/install.sh` |
 
-Then fully restart your browser and press **Import from Chrome**.
+Then fully restart the browser and select **Import from Chrome**.
 
-> **No Python?** No problem. In the Dashboard → **Settings → Import**, point the extension at a copy of your profile's `Sync Data/LevelDB` folder — it's parsed entirely inside the browser, no install at all.
+Without Python, open Dashboard → **Settings → Import** and select a copy of the profile's `Sync Data/LevelDB` folder. The extension parses it in the browser without an install.
 
----
+## Quick start
 
-## 🧭 How you'll use it
+1. Open the toolbar icon to use the side panel.
+2. Use **Ctrl+Shift+G** to save the current window as a group. While the window stays open, changes continue to be tracked automatically.
+3. Open the Dashboard to organize groups into folders, search, import, back up, or restore them.
+4. Reopen saved groups from the side panel when needed.
 
-**Side panel** (the daily driver) — see active groups, open/close saved ones, search, and quick-capture the current window.
+## Features
 
-**Dashboard** (the full tab, click *Open Dashboard*) —
-- **Overview** — live stats at a glance.
-- **Workspace** — your folder tree. Drag groups in and out, rename inline, nest freely.
-- **Cleanup** — clear out clutter and merge duplicates before you organize.
-- **Settings** — import, backup/restore, behaviour toggles, and connection diagnostics.
+- **Nested folders:** Drag groups into nested folders in the workspace.
+- **Free Mode (default):** Opens saved groups in their own window, outside Chrome's native group system; it does not add saved groups to the bookmarks bar.
+- **Frozen tabs (default):** Restores tabs as lightweight local placeholders that navigate to the real page when selected.
+- **Import from Chrome:** Imports saved or closed groups by profile with an explicit picker; browser profiles are not mixed.
+- **Save shortcut:** `Ctrl+Shift+G` snapshots the current window as a group and keeps tracking changes while it remains open.
+- **Cleanup:** Find unnamed or empty groups and merge duplicates, with one-click Undo.
+- **Search:** Searches titles and tab URLs with accent- and case-insensitive matching, including Turkish `ç-c`, `ı-i`, and `ş-s`, with live highlighting.
+- **Backups:** A local file outside the browser profile, a `chrome.storage.sync` copy, and a portable JSON export. Large backups are chunked under Chrome's 1 MB native-messaging limit.
+- **Side panel:** View active groups, open or close saved groups, search, and capture the current window.
+- **Dashboard:** Overview, folder workspace, cleanup, import, backup/restore, behavior settings, and connection diagnostics.
 
-A typical first run: *Import from Chrome → Cleanup the junk → drag the keepers into folders → reopen any group from the side panel whenever you need it.*
+## Screenshots
 
----
+<img src="docs/screenshots/tabgroup-yanyana.png" alt="TabGroup Master side panel beside a browser page" />
+Review saved groups from the side panel beside a browser page.
+
+<img src="docs/screenshots/tabgroup-cleanup.png" alt="Tab group cleanup tools" />
+Find and clean up unnamed, empty, or duplicate groups.
 
 <details>
-<summary><h2>🛠️ Under the hood — for the curious</h2></summary>
+<summary>More screenshots</summary>
 
-### Why it's built this way
+<img src="docs/screenshots/tabgroup-inbox.png" alt="Tab group inbox" />
+Review groups captured from the browser.
 
-**Manifest V3, zero servers.** Everything is local. Your data lives in `chrome.storage.local`; the optional native host is a small Python script that only reads the profile folders *you* select. There is no backend, no telemetry, no account.
+<img src="docs/screenshots/tabgroup-overview.png" alt="TabGroup Master overview" />
+See an overview of saved tab groups.
 
-**Free Mode exists on purpose.** Chrome's "saved tab groups" feature writes entries onto your bookmarks bar and into Chrome's own sync. For people who want their groups managed *here* and nowhere else, Free Mode opens each group in its own window and never touches Chrome's group system. Nothing leaks.
+<img src="docs/screenshots/tabgroup-settings.png" alt="TabGroup Master settings" />
+Configure import and backup options.
 
-**Frozen tabs are the RAM trick.** Restoring a big group as live tabs can eat gigabytes. Instead, each tab opens as a tiny local placeholder page holding the real URL; the page navigates to the real site only when you actually view it. A hundred tabs, almost no memory — until you need them.
+<img src="docs/screenshots/tabgroup-sidepanel.png" alt="TabGroup Master side panel" />
+Access saved groups from the browser side panel.
 
-**The import is real reverse-engineering.** Chrome stores closed/saved groups in a LevelDB database using an internal protobuf format (`saved_tab_group-dt-`). TabGroup Master ships **two independent readers** for it: a Python native host, and a *pure-JavaScript* LevelDB + Snappy + protobuf parser that runs in the browser with no dependencies — so even users without Python can import.
+</details>
 
-**Three backup layers, by design.** A local file backup written *outside* the browser profile (so a profile reset can't wipe it), a compact mirror in `chrome.storage.sync` (survives sign-outs), and a portable JSON export you own. Large backups are chunked under Chrome's 1 MB native-messaging limit so nothing silently fails.
+## Privacy
 
-**Security first.** All user-supplied text (group names, tab titles, imported URLs) is HTML-escaped before rendering, and only `http(s)/ftp/mailto` links are ever made clickable — so a malicious imported tab can't run script inside the extension.
+The extension uses `chrome.storage.local` for local data. The optional native host is a Python script that reads only the profile folders you select and writes backups to your machine. There is no TabGroup Master backend, telemetry, or account.
 
-### Project layout
+The optional sync copy uses `chrome.storage.sync`. Free Mode keeps groups out of Chrome's native group system. The native host is optional and is only needed for importing closed or saved groups and off-profile file backup.
 
-```
+The Chrome import reads saved or closed tab groups from the browser's LevelDB data. The extension escapes user-supplied text before rendering and only makes `http(s)`, `ftp`, and `mailto` links clickable.
+
+## Architecture and build
+
+TabGroup Master is a Manifest V3 browser extension with an optional native messaging host.
+
+**Project layout**
+
+```text
 manifest.json        — MV3 config, commands, icons
 background.js         — service worker: store, reconcile, backups, native bridge
 sidepanel.*           — the daily-use side panel
@@ -102,31 +116,23 @@ lib/chrome_import.js  — pure-JS LevelDB/Snappy/protobuf importer
 NativeHost/           — optional Python host (import + off-profile file backup)
 ```
 
-</details>
+Chrome stores closed and saved groups in a LevelDB database using an internal protobuf format (`saved_tab_group-dt-`). TabGroup Master includes two readers: a Python native host and a JavaScript LevelDB, Snappy, and protobuf parser that runs in the browser without dependencies.
 
----
+The off-profile file backup is separate from the browser profile, so it survives profile resets. The sync copy can survive sign-outs, and the portable JSON export is user-controlled.
 
-## 🔒 Privacy
+## Support
 
-100% local. No analytics, no remote servers, no account. The optional native host only ever reads the profile folders you explicitly choose, and writes backups to your own machine.
+Report a bug or suggest an idea through [GitHub Issues](https://github.com/huseyincancalti/TabGroup-Master/issues), or contact the developer:
 
----
+- [Hüseyin Can Çaltı](https://github.com/huseyincancalti)
+- [hsyncalti2@gmail.com](mailto:hsyncalti2@gmail.com)
 
-## 📬 Support
+## License
 
-Found a bug or have an idea? Open an [**Issue**](https://github.com/huseyincancalti/TabGroup-Master/issues) or reach out by email.
-
-- **Developer:** [Hüseyin Can Çaltı](https://github.com/huseyincancalti)
-- **Email:** [hsyncalti2@gmail.com](mailto:hsyncalti2@gmail.com)
-
----
+See [LICENSE](LICENSE).
 
 <div align="center">
 
-*If TabGroup Master saves your tabs (and your sanity), drop a ⭐ — it genuinely helps.*
-
-<br>
-
-**Crafted with 🖤 by [karakedidub.com](https://karakedidub.com)**
+**[karakedidub.com](https://karakedidub.com)**
 
 </div>
