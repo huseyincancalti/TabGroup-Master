@@ -129,7 +129,7 @@ Report a bug or suggest an idea through [GitHub Issues](https://github.com/husey
 
 ## License
 
-See [LICENSE](LICENSE).
+MIT: see [LICENSE](LICENSE).
 
 <div align="center">
 

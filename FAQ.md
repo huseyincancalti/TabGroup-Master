@@ -19,4 +19,4 @@ This is usually a leftover host process: end `python.exe` or `pythonw.exe` in Ta
 Export a JSON backup, unzip the new release over the same folder and press reload on `chrome://extensions`.
 
 **Is it free?**
-Yes, there is no payment or account.
+Yes. It is MIT-licensed, with no payment or account.

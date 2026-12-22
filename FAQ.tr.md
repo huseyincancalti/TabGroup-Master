@@ -19,4 +19,4 @@ Bu genellikle açık kalmış bir yardımcı işlemden olur: Görev Yöneticisi'
 Önce JSON yedeği al, yeni sürümü aynı klasörün üzerine aç ve `chrome://extensions` sayfasında yenile düğmesine bas.
 
 **Ücretsiz mi?**
-Evet, ödeme ya da hesap yok.
+Evet. MIT lisanslı; ödeme ya da hesap yok.
