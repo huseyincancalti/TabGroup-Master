@@ -1,7 +1,7 @@
 # SSS
 
 **Nasıl kurarım?**
-[Sürüm](https://github.com/huseyincancalti/TabGroup-Master/releases) dosyasını aç, `chrome://extensions` sayfasında "Developer mode" seçeneğini etkinleştir, "Load unpacked" düğmesine basıp klasörü seç. Chrome, Edge, Brave ve Vivaldi için yapıldı.
+[Sürüm](https://github.com/huseyincancalti/TabGroup-Master/releases) dosyasını aç, `chrome://extensions` sayfasında "Geliştirici modu" seçeneğini etkinleştir, "Paketlenmemiş öğe yükle" düğmesine basıp klasörü seç. Chrome, Edge, Brave ve Vivaldi için yapıldı.
 
 **Python gerekli mi?**
 Yalnız isteğe bağlı yerel yardımcı (native host) için gerekli; o da kapatılmış ya da kaydedilmiş grupları içe aktarmayı ve tarayıcı profilinin dışında dosya yedeğini ekler. Eklenti onsuz da çalışır.

@@ -5,7 +5,7 @@
   ],
   "tr": {
     "tagline": "Sekme gruplarını düzenleyen, arayan ve yedekleyen tarayıcı çalışma alanı.",
-    "description": "İç içe klasör yapısı ve sürükle-bırak düzeniyle sekme gruplarını yönetir. Ertelenmiş sekme yükleme, taşınabilir JSON export ve isteğe bağlı Python Native Messaging entegrasyonu içerir. Native host olmadan kullanılabilen JavaScript import yolu da bulunur.",
+    "description": "İç içe klasörler ve sürükle-bırak ile sekme gruplarını yönetir. Sekmeleri tıklanınca yükler, grupları taşınabilir bir JSON dosyasına aktarır. İsteğe bağlı Python yardımcısıyla (Native Messaging) Chrome'dan içe aktarır; Python yoksa JavaScript ile içe aktarma da çalışır.",
     "kind": "Tarayıcı eklentisi",
     "features": [
       [
