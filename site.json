@@ -1,0 +1,98 @@
+{
+  "name": "TabGroup Master",
+  "platforms": [
+    "Chromium"
+  ],
+  "tr": {
+    "tagline": "Sekme gruplarını düzenleyen, arayan ve yedekleyen tarayıcı çalışma alanı.",
+    "description": "İç içe klasörler ve sürükle-bırak ile sekme gruplarını yönetir. Sekmeleri tıklanınca yükler, grupları taşınabilir bir JSON dosyasına aktarır. İsteğe bağlı Python yardımcısıyla (Native Messaging) Chrome'dan içe aktarır; Python yoksa JavaScript ile içe aktarma da çalışır.",
+    "kind": "Tarayıcı eklentisi",
+    "features": [
+      [
+        "İç içe klasör çalışma alanı",
+        "Grupları sınırsız iç içe klasörlere sürükle."
+      ],
+      [
+        "Serbest mod (varsayılan)",
+        "Kayıtlı gruplar Chrome’un kendi grup sisteminin dışında, ayrı bir pencerede açılır; yer imi çubuğu temiz kalır."
+      ],
+      [
+        "Dondurulmuş sekmeler (varsayılan)",
+        "100 sekmelik bir grubu neredeyse hiç bellek harcamadan yeniden aç; gerçek sayfa sekmeye tıklayınca yüklenir."
+      ],
+      [
+        "Chrome’dan içe aktarma",
+        "Kayıtlı ve kapatılmış sekme gruplarını profil bazında, seçerek içeri al; hesaplar hiç karışmaz."
+      ],
+      [
+        "Akıllı arama",
+        "Başlıkları ve sekme adreslerini arar; büyük/küçük harf ve aksan duyarsızdır (ç-c, ı-i, ş-s), sonuçlar canlı vurgulanır."
+      ],
+      [
+        "Üç katmanlı yedek",
+        "Profil dışı yerel dosya yedeği, bulut senkron kopyası ve taşınabilir JSON dışa aktarma."
+      ]
+    ],
+    "requirements": [
+      [
+        "Tarayıcı",
+        "Chrome, Edge, Brave ya da Vivaldi (Manifest V3)"
+      ],
+      [
+        "İsteğe bağlı",
+        "Chrome’dan tek tıkla içe aktarma ve dosya yedeği için Python 3; yönetici hakkı gerekmez"
+      ]
+    ],
+    "install": [
+      "Son sürümü sürümler sayfasından indirip zip’i aç.",
+      "**chrome://extensions** sayfasında Geliştirici modu’nu aç, Paketlenmemiş öğe yükle ile açtığın klasörü seç.",
+      "Araç çubuğundaki simgeye tıkla; yan panel açılır. **.exe**, hesap ya da ek kurulum yok."
+    ]
+  },
+  "en": {
+    "tagline": "A browser workspace to organize, search and back up tab groups.",
+    "description": "Organizes tab groups with nested folders and drag-and-drop. Includes deferred tab loading, portable JSON export and optional Python Native Messaging integration. A JavaScript import path also works without the native host.",
+    "kind": "Browser extension",
+    "features": [
+      [
+        "Nested folder workspace",
+        "Drag groups into unlimited nested folders."
+      ],
+      [
+        "Free mode (default)",
+        "Saved groups open in a separate window, outside Chrome’s own group system; the bookmark bar stays clean."
+      ],
+      [
+        "Frozen tabs (default)",
+        "Reopen a group of 100 tabs using almost no memory; the real page loads when you click the tab."
+      ],
+      [
+        "Import from Chrome",
+        "Bring in saved and closed tab groups per profile, by selection; accounts never get mixed."
+      ],
+      [
+        "Smart search",
+        "Searches titles and tab addresses; insensitive to case and accents (ç-c, ı-i, ş-s), with results highlighted live."
+      ],
+      [
+        "Three-layer backup",
+        "A local file backup outside the profile, a cloud sync copy and a portable JSON export."
+      ]
+    ],
+    "requirements": [
+      [
+        "Browser",
+        "Chrome, Edge, Brave or Vivaldi (Manifest V3)"
+      ],
+      [
+        "Optional",
+        "Python 3 for one-click import from Chrome and file backup; no administrator rights needed"
+      ]
+    ],
+    "install": [
+      "Download the latest release from the releases page and unzip it.",
+      "On the **chrome://extensions** page, turn on Developer mode and use Load unpacked to choose the folder you unzipped.",
+      "Click the icon on the toolbar; a side panel opens. No **.exe**, no account, no extra installation."
+    ]
+  }
+}
