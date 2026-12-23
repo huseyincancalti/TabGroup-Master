@@ -125,11 +125,11 @@ The off-profile file backup is separate from the browser profile, so it survives
 Report a bug or suggest an idea through [GitHub Issues](https://github.com/huseyincancalti/TabGroup-Master/issues), or contact the developer:
 
 - [Hüseyin Can Çaltı](https://github.com/huseyincancalti)
-- [hsyncalti2@gmail.com](mailto:hsyncalti2@gmail.com)
+- [karakedidub@gmail.com](mailto:karakedidub@gmail.com)
 
 ## License
 
-See [LICENSE](LICENSE).
+MIT: see [LICENSE](LICENSE).
 
 <div align="center">
 
